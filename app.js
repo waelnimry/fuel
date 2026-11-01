@@ -21,7 +21,7 @@ const longDate = s => { const d = parse(s); return `${DAYS[d.getDay()]} ${d.getD
 const shortDate = s => { const d = parse(s); return `${DAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`; };
 
 // ---------- state ----------
-const blank = () => ({v: 1, start: null, kcal: PLAN.kcal, kcalChanges: [], weights: {}, eaten: {}, juice: {}, supp: {}, logs: {}, done: {}, scans: [], tab: 'today', store: 'kaufland', basket: {}});
+const blank = () => ({v: 1, start: null, kcal: PLAN.kcal, kcalChanges: [], weights: {}, eaten: {}, juice: {}, supp: {}, guitar: {}, logs: {}, done: {}, scans: [], tab: 'today', store: 'kaufland', basket: {}});
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) return Object.assign(blank(), s); } catch (e) { /* private mode or blocked storage */ }
   return blank();
@@ -294,6 +294,25 @@ function suppCard(d) {
   return `<div class="card"><div class="label">Supplements</div>${items.map(s => { const on = (S.supp[d] || {})[s.id]; return `<div class="tick ${on ? 'on' : ''}" role="checkbox" tabindex="0" aria-checked="${!!on}" data-act="supp" data-id="${s.id}"><span class="box">${on ? '✓' : ''}</span><span class="grow"><div class="t">${esc(s.name)}${s.food ? ` <span class="kc">+${r0(FOODS[s.food].k * s.g / 100)} kcal</span>` : ''}</div><div class="small muted">${esc(s.when)} · ${esc(s.note)}</div></span></div>`; }).join('')}</div>`;
 }
 
+// ---------- guitar habit (restart 1 Nov 2026: 20 min a day; buy his own guitar after 50 of 60 days + Grade 1 + 3 songs) ----------
+const GUITAR_URL = 'https://justinguitar.com/begin';
+function guitarStats(d) {
+  const g = S.guitar;
+  let streak = 0, x = g[d] ? d : addDays(d, -1);
+  while (g[x]) { streak++; x = addDays(x, -1); }
+  let last60 = 0;
+  for (let i = 0; i < 60; i++) if (g[addDays(d, -i)]) last60++;
+  return {streak, last60};
+}
+function guitarCard(d) {
+  const on = !!S.guitar[d], {streak, last60} = guitarStats(d);
+  const st = streak ? `${streak}-day streak${on ? '' : ', tick today to keep it'}` : last60 ? 'Streak reset, start a new one today' : 'No streak yet';
+  return `<div class="card"><div class="label">Guitar</div>
+    <div class="tick ${on ? 'on' : ''}" role="checkbox" tabindex="0" aria-checked="${on}" data-act="guitar"><span class="box">${on ? '✓' : ''}</span><span class="grow"><div class="t">20 minutes of guitar</div><div class="small muted">Minutes: tune 2 · chord changes 5 · lesson 8 · a song 5</div></span></div>
+    <p class="small" style="margin-top:6px">${st} · practised ${last60} of the last 60 days ${last60 >= 50 ? '<span class="pill ok">✓ practice goal reached</span>' : '(goal: 50)'}</p>
+    <p class="small"><a class="lnk" href="${GUITAR_URL}" target="_blank" rel="noopener">JustinGuitar Beginner Course ↗</a></p></div>`;
+}
+
 function weighCard(d) {
   const v = S.weights[d];
   return `<div class="card"><div class="label">Morning weigh-in</div>
@@ -306,7 +325,7 @@ function vToday() {
   let h = header() + `<h1>${longDate(d)}</h1>`;
   if (!S.start) h += `<div class="card hi"><h2>Press Start on the day you begin</h2><p class="small">Nothing is counting yet. When you press Start, that day is <b>day 1</b>: the week count, the food plan and the calorie advice count from it.</p><p class="small muted">Food week 1 always begins on the next Monday (the batch is cooked the Sunday before). Days before it count, with your own lunch and dinner.</p><button class="btn" data-act="start">Press Start — this is day 1</button></div>`;
   if (inBreak(d)) h += `<div class="card hi"><div class="label">Maintenance week</div><p>Eat about ${PLAN.dietBreakKcal} kcal this week: the normal meals plus the extras in the food list. Training stays the same. It is planned, not a cheat.</p></div>`;
-  h += dayCard(d) + weighCard(d) + foodCard(d) + suppCard(d);
+  h += dayCard(d) + weighCard(d) + foodCard(d) + suppCard(d) + guitarCard(d);
   const jobs = kitchenOn(d);
   if (jobs.length) h += `<div class="card"><div class="label">${weekday(d) === 0 ? 'Kitchen today' : 'Tonight in the kitchen'}</div><ul class="tasks">${jobs.map(k => `<li>${k}</li>`).join('')}</ul></div>`;
   return h;
@@ -487,6 +506,7 @@ const H = {
   start() { S.start = todayISO(); save(); toast('Day 1 starts today. Good luck!'); render(); },
   eat(el) { const d = todayISO(), id = el.dataset.id; S.eaten[d] = S.eaten[d] || {}; S.eaten[d][id] = !S.eaten[d][id]; save(); render(); },
   supp(el) { const d = todayISO(); S.supp[d] = S.supp[d] || {}; S.supp[d][el.dataset.id] = !S.supp[d][el.dataset.id]; save(); render(); },
+  guitar() { const d = todayISO(); if (S.guitar[d]) delete S.guitar[d]; else { S.guitar[d] = true; toast('Guitar done for today. Nice.'); } save(); render(); },
   sessionDone() { const d = todayISO(); if (S.done[d]) delete S.done[d]; else { S.done[d] = WEEK[weekday(d)].session; toast('Session saved. Well done.'); } save(); render(); },
   weighToday() { if (setWeight(todayISO(), $('#wtoday').value)) { toast('Saved'); render(); } },
   weigh() { const d = $('#wdate').value || todayISO(); if (d > todayISO()) return toast('That date is in the future'); if (setWeight(d, $('#wkg').value)) { toast(`Saved for ${shortDate(d)}`); render(); } },
