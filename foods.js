@@ -11,6 +11,7 @@ const FOODS = {
   pbutter:    {n: 'Peanut butter', de: 'Erdnusscreme', k: 600, p: 25, c: 12, f: 50},
   cocoa:      {n: 'Baking cocoa (unsweetened)', de: 'Backkakao, stark entölt', k: 330, p: 25, c: 11, f: 12},
   egg:        {n: 'Eggs', de: 'Eier (M)', k: 143, p: 12.6, c: 0.7, f: 9.5, piece: 55, unit: 'egg'},
+  whey:       {n: 'Whey protein powder', de: 'Whey Protein', k: 380, p: 75, c: 8, f: 6},  // ESTIMATE until Wael sends the label (3 kg Bodylab24, already bought)
   milk:       {n: 'Milk 1.5 %', de: 'fettarme Milch 1,5 %', k: 47, p: 3.4, c: 4.8, f: 1.5},
   chicken:    {n: 'Chicken breast (raw)', de: 'Hähnchenbrustfilet', k: 110, p: 23.5, c: 0, f: 1.5},
   thigh:      {n: 'Chicken thigh, skinless (raw)', de: 'Hähnchenschenkel-/Oberkeulenfilet ohne Haut', k: 125, p: 19.5, c: 0, f: 5},

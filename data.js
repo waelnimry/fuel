@@ -8,6 +8,9 @@ const PLAN = {
   maintenance: 2550,          // estimated at ~85 kg with 4 lifts + steps
   dietBreakKcal: 2400,        // scheduled maintenance weeks
   dietBreaks: [['2026-11-16', '2026-11-22']],
+  // Mondays whose food week EATS THE PREVIOUS WEEK'S MENU AGAIN (he was away and cooked nothing). Every later menu shifts back
+  // one week. Calendar week numbers, diet breaks and weigh-ins do not move. Format 'YYYY-MM-DD', must be a Monday.
+  repeatWeeks: ['2026-11-30'],
   startKg: 85,
   goal: 'about 72–73 kg by 1 April 2027',
 };
@@ -88,6 +91,9 @@ const SUPPLEMENTS = [
 
 // Used every day on top of the recipes; the shop list buys them. g = grams, or ml for drinks.
 const DAILY_USE = [{f: 'chia', g: 12}, {f: 'colazero', g: 3000 / 7}];
+
+// Foods he already owns in bulk: eaten in the plan, but never on the shopping list. (Whey: 3 kg bought, 28 Nov 2026.)
+const STOCKED = ['whey'];
 
 const DRINKS = 'Drinks: water, tea, black coffee, and zero-sugar cola (up to about 0.5 l a day, with meals, none after 16:00 because of the caffeine).';
 

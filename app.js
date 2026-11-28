@@ -95,8 +95,13 @@ function planBase() {
   const t = todayISO(); return weekday(t) === 1 ? t : addDays(mondayOf(t), 7);
 }
 const weekIdx = d => Math.floor(daysBetween(planBase(), mondayOf(d)) / 7);
+// Which menu (index into WEEKS) calendar food week wk eats. Normally the same number; every Monday listed in
+// PLAN.repeatWeeks repeats the previous week's menu and pushes all later menus back by one week.
+// Calendar numbers (weekNo, weekIdx, diet breaks, weigh-ins) never go through this: only menu lookups do.
+const menuIdx = wk => wk - (PLAN.repeatWeeks || []).filter(m => { const i = weekIdx(m); return i >= 1 && i <= wk; }).length;
+const menuW = wk => WEEKS[rot(menuIdx(wk))];
 function roleOf(id) {
-  if (id === 'nightquark') return {role: 'night'};
+  if (id === 'nightshake') return {role: 'night'};
   for (let w = 0; w < nW; w++) for (const k in WEEKS[w]) if (WEEKS[w][k] === id) return {week: w, role: k};
   return null;
 }
@@ -105,12 +110,12 @@ const OWN = {kcal: 500, p: 45, c: 45, f: 14};
 const own = (slot, label) => Object.assign({slot, label, id: null, own: true, name: `Your own ${label.toLowerCase()}: use up the food from before`}, OWN);
 // The 5 meals of weekday wd in food week wk. wk < 0 = lead-in day before food week 1 (only Sunday dinner comes from the batch).
 function planFor(wk, wd) {
-  const W = WEEKS[rot(Math.max(wk, 0))], dinW = wd === 0 ? WEEKS[rot(wk + 1)] : W;
+  const W = menuW(Math.max(wk, 0)), dinW = wd === 0 ? menuW(wk + 1) : W;
   const out = [{slot: 'breakfast', label: 'Breakfast', id: W.breakfast}];
   out.push(wk >= 0 ? {slot: 'lunch', label: ROLE[LUNCH[wd]].label, id: W[LUNCH[wd]], role: LUNCH[wd]} : own('lunch', 'Lunch'));
   out.push({slot: 'snack', label: 'Snack', id: W.snack});
   out.push(wk >= 0 || wd === 0 ? {slot: 'dinner', label: 'Dinner', id: dinW[DINNER[wd]], role: DINNER[wd], fresh: wd === 0} : own('dinner', 'Dinner'));
-  out.push({slot: 'night', label: 'Night', id: 'nightquark'});
+  out.push({slot: 'night', label: 'Night', id: 'nightshake'});
   return out.map(m => m.own ? m : Object.assign(m, {name: RECIPES[m.id].name}, macros(m.id)));
 }
 const EXTRAS = sumIngs(BREAK_EXTRAS);
@@ -127,17 +132,17 @@ function freezerLine(W, roles) {
 }
 // Evening kitchen jobs for weekday wd of food week wk.
 function kitchen(wk, wd) {
-  const out = [], W = WEEKS[rot(Math.max(wk, 0))];
-  const twd = (wd + 1) % 7, twk = wd === 0 ? wk + 1 : wk, TW = WEEKS[rot(Math.max(twk, 0))];
+  const out = [], W = menuW(Math.max(wk, 0));
+  const twd = (wd + 1) % 7, twk = wd === 0 ? wk + 1 : wk, TW = menuW(Math.max(twk, 0));
   if (wd === 0) {
-    const N = WEEKS[rot(wk + 1)];
+    const N = menuW(wk + 1);
     out.push(`<b>Batch cook #1</b>, from about 15:00: ${link(N.sunDinner)} ×4 (tonight’s dinner, then Mon–Wed) and ${link(N.sunLunch)} ×3 (Mon, Tue and Thu lunch).`, freezerLine(N, ['sunDinner', 'sunLunch']));
     [N.breakfast, N.snack].forEach(id => { if (RECIPES[id].sundayPrep) out.push(esc(RECIPES[id].sundayPrep)); });
   }
   if (wd === 2 && wk >= 0) out.push(`Make Wednesday’s work box: ${link(W.wedBox)}. Fridge overnight.`);
   if (wd === 4 && wk >= 0) out.push(`<b>Batch cook #2</b>, after the gym: ${link(W.thuDinner)} ×3 (tonight’s dinner, then Fri and Sat) and ${link(W.thuLunch)} ×2 (Sat and Sun lunch).`, freezerLine(W, ['thuDinner', 'thuLunch']), `Make Friday’s work box: ${link(W.friBox)}. Fridge overnight.`);
   // frozen raw fish/meat for tomorrow's batch
-  const nextBatch = twd === 0 ? [WEEKS[rot(twk + 1)], ['sunDinner', 'sunLunch']] : twd === 4 && twk >= 0 ? [TW, ['thuDinner', 'thuLunch']] : null;
+  const nextBatch = twd === 0 ? [menuW(twk + 1), ['sunDinner', 'sunLunch']] : twd === 4 && twk >= 0 ? [TW, ['thuDinner', 'thuLunch']] : null;
   if (nextBatch) nextBatch[1].forEach(role => { const id = nextBatch[0][role], r = RECIPES[id]; (r.thaw || []).forEach(f => { const i = r.ings.find(x => x.f === f); out.push(`Move the frozen ${esc(FOODS[f].n.toLowerCase().replace(/ \(.*\)$/, ''))} (${amt(f, i.g * r.makes)}) to the fridge: it thaws overnight for tomorrow’s ${link(id)}.`); }); });
   // cooked portions that are in the freezer
   if (twk >= 0) for (const [slot, role] of [['lunch', LUNCH[twd]], ['dinner', DINNER[twd]]]) {
@@ -178,15 +183,15 @@ function useOn(d) {
   const out = [], wd = weekday(d), wk = weekIdx(d), first = firstDay();
   const add = (id, mult) => RECIPES[id].ings.forEach(i => out.push({f: i.f, g: i.g * mult, id}));
   if (d >= first) {
-    const W = WEEKS[rot(Math.max(wk, 0))];
-    add(W.breakfast, 1); add(W.snack, 1); add('nightquark', 1);
+    const W = menuW(Math.max(wk, 0));
+    add(W.breakfast, 1); add(W.snack, 1); add('nightshake', 1);
     if (inBreak(d)) BREAK_EXTRAS.forEach(i => out.push({f: i.f, g: i.g, id: 'extras'}));
     DAILY_USE.forEach(u => out.push({f: u.f, g: u.g, id: u.f}));
   }
   if (addDays(d, 1) >= first) {
-    if (wd === 0) { const N = WEEKS[rot(wk + 1)]; add(N.sunDinner, RECIPES[N.sunDinner].makes); add(N.sunLunch, RECIPES[N.sunLunch].makes); }
-    if (wk >= 0 && wd === 2) add(WEEKS[rot(wk)].wedBox, 1);
-    if (wk >= 0 && wd === 4) { const W = WEEKS[rot(wk)]; add(W.thuDinner, RECIPES[W.thuDinner].makes); add(W.thuLunch, RECIPES[W.thuLunch].makes); add(W.friBox, 1); }
+    if (wd === 0) { const N = menuW(wk + 1); add(N.sunDinner, RECIPES[N.sunDinner].makes); add(N.sunLunch, RECIPES[N.sunLunch].makes); }
+    if (wk >= 0 && wd === 2) add(menuW(wk).wedBox, 1);
+    if (wk >= 0 && wd === 4) { const W = menuW(wk); add(W.thuDinner, RECIPES[W.thuDinner].makes); add(W.thuLunch, RECIPES[W.thuLunch].makes); add(W.friBox, 1); }
   }
   return out;
 }
@@ -206,7 +211,7 @@ function shopPlan(store, upto) {
   const take = (L, e) => { let g = e.g; for (const l of L) { if (l.exp < e.d || l.g <= 0) continue; const x = Math.min(l.g, g); l.g -= x; g -= x; if (g <= 1e-9) break; } return Math.max(0, g); };
   return T.map(t => {
     const need = {};
-    for (let i = 0; i <= 7; i++) { const d = addDays(t.date, i); for (const u of use(d)) if (inWindow(t, u.f, i)) { const n = need[u.f] = need[u.f] || {ev: [], ids: new Set()}; n.ev.push({d, g: u.g}); n.ids.add(u.id); } }
+    for (let i = 0; i <= 7; i++) { const d = addDays(t.date, i); for (const u of use(d)) if (!STOCKED.includes(u.f) && inWindow(t, u.f, i)) { const n = need[u.f] = need[u.f] || {ev: [], ids: new Set()}; n.ev.push({d, g: u.g}); n.ids.add(u.id); } }
     const items = Object.keys(need).map(f => {
       const o = offerFor(f, store), L = (lots[f] || []).filter(l => l.g > 0.5 && l.exp >= t.date).sort((a, b) => a.exp < b.exp ? -1 : 1);
       const ev = need[f].ev, total = ev.reduce((s, e) => s + e.g, 0);
@@ -283,7 +288,7 @@ function foodCard(d) {
   return `<div class="card"><div class="row"><h2 class="grow" style="margin:0">Today’s food</h2><span class="counter">${r0(kcal)} / ${tgt} kcal · ${r0(p)} / ${PLAN.protein} g P</span></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
     ${inBreak(d) ? `<p class="note small">Maintenance week: the normal meals plus the extras below, about ${PLAN.dietBreakKcal} kcal.</p>` : ''}
-    ${weekIdx(d) < 0 ? `<p class="note small">Food week 1 starts on Monday. Until then: breakfast, snack and night quark from week 1; ${weekday(d) === 0 ? 'lunch is your own and tonight’s dinner is the first portion of the Sunday batch' : 'lunch and dinner are your own'}. Use up the food from before (about 500 kcal and 45 g protein a meal, counted as an estimate).</p>` : ''}
+    ${weekIdx(d) < 0 ? `<p class="note small">Food week 1 starts on Monday. Until then: breakfast, snack and night shake from week 1; ${weekday(d) === 0 ? 'lunch is your own and tonight’s dinner is the first portion of the Sunday batch' : 'lunch and dinner are your own'}. Use up the food from before (about 500 kcal and 45 g protein a meal, counted as an estimate).</p>` : ''}
     ${meals.map(m => { const on = !!eaten[m.slot]; return `<div class="meal"><div class="tick ${on ? 'on' : ''}" role="checkbox" tabindex="0" aria-checked="${on}" data-act="eat" data-id="${m.slot}"><span class="box">${on ? '✓' : ''}</span><span class="grow"><span class="label" style="margin:0">${esc(m.label)}</span><div class="t">${esc(m.name)}</div><span class="kc">${r0(m.kcal)} kcal · ${r0(m.p)} g P</span></span></div>${RECIPES[m.id] ? `<button class="btn ghost sm" data-act="recipe" data-id="${m.id}" aria-label="Recipe: ${esc(m.name)}">Recipe</button>` : ''}</div>`; }).join('')}
     <p class="small muted" style="margin-top:8px">Planned today: ${r0(plan.kcal)} kcal · ${r0(plan.p)} g protein · ${r0(plan.c)} g carbs · ${r0(plan.f)} g fat${meals.some(m => m.own) ? ' (your own meals as estimates)' : ''}, chia water included.</p><p class="small muted">${esc(DRINKS)}</p></div>`;
 }
@@ -340,9 +345,12 @@ function recipeRow(id) {
   return `<button class="rc" data-act="recipe" data-id="${esc(id)}"><span class="thumb">${thumb(id)}</span><span class="grow"><span class="label" style="margin:0">${esc(KIND[ro && ro.role] || '')} · ${r.minutes} min · makes ${r.makes}</span><div class="t">${esc(r.name)}</div><span class="small muted">${esc(r.tagline)}</span><div class="kc">${r0(m.kcal)} kcal · ${r0(m.p)} g P per portion</div></span></button>`;
 }
 function vEat() {
-  const today = todayISO(), nowW = S.start ? rot(Math.max(weekIdx(today), 0)) : 0;
+  // wk = the MENU shown (chips 1–8). calW = the calendar food week it is cooked in: today's week for the current menu
+  // (so Sunday matches the Today tab, also in a repeated week), otherwise the first calendar week that eats that menu.
+  const today = todayISO(), nowCal = S.start ? Math.max(weekIdx(today), 0) : 0, nowW = S.start ? rot(menuIdx(nowCal)) : 0;
   const wk = ui.week ?? nowW, wd = ui.day ?? weekday(today), W = WEEKS[wk];
-  const meals = planFor(wk, wd), t = total(meals), jobs = kitchen(wk, wd);
+  let calW = wk; if (S.start && wk === nowW) calW = nowCal; else for (let c = 0; c <= 2 * nW + 2; c++) if (rot(menuIdx(c)) === wk) { calW = c; break; }
+  const meals = planFor(calW, wd), t = total(meals), jobs = kitchen(calW, wd);
   let weeks = '';
   for (let i = 0; i < PLAN_WEEKS; i++) weeks += i < nW ? `<button class="chip ${i === wk ? 'on' : ''}" data-act="eatWeek" data-w="${i}">Week ${i + 1}${S.start && i === nowW ? ' · now' : ''}</button>` : `<button class="chip" disabled>Week ${i + 1}</button>`;
   const days = WEEK_ORDER.map(x => `<button class="chip ${x === wd ? 'on' : ''}" data-act="eatDay" data-d="${x}">${DAYS[x].slice(0, 3)}</button>`).join('');
@@ -358,7 +366,7 @@ function vEat() {
     <div class="label">Tuesday night · 25 min</div><p class="small">${link(W.wedBox)} · ${ROLE.wedBox.when}</p>
     <div class="label">Thursday after the gym</div><p class="small">${link(W.thuDinner)} ×3 · ${ROLE.thuDinner.when}<br>${link(W.thuLunch)} ×2 · ${ROLE.thuLunch.when}<br>${link(W.friBox)} · ${ROLE.friBox.when}</p>
     ${wk === 0 ? '<p class="small muted">Week 1: the Sunday batch is cooked the day before you press Start.</p>' : ''}</div>
-  <div class="card"><h2>Week ${wk + 1} recipes</h2>${['breakfast', 'snack', 'sunDinner', 'sunLunch', 'wedBox', 'thuDinner', 'thuLunch', 'friBox'].map(k => recipeRow(W[k])).join('')}${recipeRow('nightquark')}</div>
+  <div class="card"><h2>Week ${wk + 1} recipes</h2>${['breakfast', 'snack', 'sunDinner', 'sunLunch', 'wedBox', 'thuDinner', 'thuLunch', 'friBox'].map(k => recipeRow(W[k])).join('')}${recipeRow('nightshake')}</div>
   <div class="card"><div class="label">Food safety</div><ul class="plain small">
     <li>Cool cooked food fast: lids off, no more than 1 hour on the counter, then fridge or freezer.</li>
     <li>Cooked rice: 1 day in the fridge, otherwise the freezer. Other cooked food: 2 days.</li>
@@ -368,7 +376,7 @@ function vEat() {
     <li>Chicken, pork and mince are done when a cut-open piece has no pink and the juice runs clear.</li></ul></div>
   <div class="card"><h2>The targets</h2><p><b>${PLAN.kcal} kcal · ${PLAN.protein} g protein a day</b>: about ${r0((1 - PLAN.kcal / PLAN.maintenance) * 100)} % below your estimated maintenance of ~${PLAN.maintenance} kcal. Expect about 0.75 kg a week.</p>
   <p class="small muted">Maintenance week: ${PLAN.dietBreaks.map(([a, b]) => shortDate(a) + ' – ' + shortDate(b)).join(', ')} (~${PLAN.dietBreakKcal} kcal). Goal: ${esc(PLAN.goal)}.</p></div>
-  <div class="card"><div class="label">Rules that always apply</div><ul class="plain small"><li>Protein first at every meal.</li><li>No juice or sugary drinks. Zero-sugar cola is fine: up to about 0.5 l a day, with meals, none after 16:00.</li><li>Chia water every day before your hungriest meal (12 g, soaked at least 10 minutes).</li><li>Kitchen closes after the night quark.</li><li>Still hungry? Vegetables and water, never more rice.</li><li>Hob: high = 8 of 9, medium = 5–6, low = 2–3.</li></ul></div>`;
+  <div class="card"><div class="label">Rules that always apply</div><ul class="plain small"><li>Protein first at every meal.</li><li>No juice or sugary drinks. Zero-sugar cola is fine: up to about 0.5 l a day, with meals, none after 16:00.</li><li>Chia water every day before your hungriest meal (12 g, soaked at least 10 minutes).</li><li>Kitchen closes after the night shake.</li><li>Still hungry? Vegetables and water, never more rice.</li><li>Hob: high = 8 of 9, medium = 5–6, low = 2–3.</li></ul></div>`;
 }
 
 function vRecipe(id) {
@@ -431,7 +439,7 @@ function vShop() {
     <p class="small" style="margin-top:6px">≈ ${eur(month)} a month (budget €${BUDGET[0]}–${BUDGET[1]}) ${status}</p>
     <p class="small muted">What you pay at the till changes from trip to trip (a bag of rice lasts weeks); this is what the food you actually eat costs.</p></div>
   <div class="card"><div class="row"><h2 class="grow" style="margin:0">${longDate(t.date)}</h2><span class="counter">≈ ${eur(trip.cost)}</span></div>
-    <p class="small muted" style="margin-top:6px">${t.kind === 'main' ? `Main shop for week ${t.wk + 1}: the Sunday batch, every breakfast, snack and night quark, Tuesday’s work box, and the cupboard and freezer food for Thursday.` : `Top-up for week ${t.wk + 1}: fresh meat and other short-life food for the Thursday batch, Friday’s work box and the weekend.`}</p>
+    <p class="small muted" style="margin-top:6px">${t.kind === 'main' ? `Main shop for week ${t.wk + 1}: the Sunday batch, every breakfast, snack and night shake, Tuesday’s work box, and the cupboard and freezer food for Thursday.` : `Top-up for week ${t.wk + 1}: fresh meat and other short-life food for the Thursday batch, Friday’s work box and the weekend.`}</p>
     ${buy.length ? `<p class="small"><b>In the basket: ${inBasket.length} of ${buy.length}</b>${inBasket.length < buy.length ? ` · ≈ ${eur(still)} still to get` : ' · all done'}</p>${groups}` : '<p>Nothing to buy on this trip: you already have everything.</p>'}
     ${home.length ? `<details style="margin-top:12px"><summary>Already at home (${home.length})</summary><ul class="plain small">${home.map(x => `<li>${esc(foodName(x.f))}: you have enough (~${amt(x.f, x.need)} needed)</li>`).join('')}</ul></details>` : ''}</div>
   <div class="card"><details ${sel === 0 ? 'open' : ''}><summary>Spice shelf (buy once${sp && sp.price ? `, ≈ ${eur(Number(sp.price))} each` : ', ≈ €1 each'})</summary><p class="small muted">Small jars that last for months. Tick what you already have.</p>${spiceRows}</details></div>

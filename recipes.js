@@ -5,12 +5,12 @@
 
 const RECIPES = {
   // ---------- every day ----------
-  nightquark: {name: 'Night quark', kind: 'night', minutes: 1, makes: 1, cuisine: 'Every day',
-    tagline: 'The last food of the day. Slow protein while you sleep, then the kitchen is closed.',
-    ings: [{f: 'quark', g: 200}],
-    spices: ['Cinnamon, as much as you like. No honey, no sugar.'],
-    steps: ['Quark {quark} in a bowl, stir until smooth, cinnamon on top.'],
-    look: 'small white bowl of smooth thick white quark dusted with cinnamon, a teaspoon beside it'},
+  nightshake: {name: 'Night whey shake', kind: 'night', minutes: 1, makes: 1, cuisine: 'Every day',
+    tagline: 'The last drink of the day. Fast, easy protein, then the kitchen is closed.',
+    ings: [{f: 'whey', g: 30}],
+    spices: ['Optional: a pinch of cinnamon in the shaker. No honey, no sugar.'],
+    steps: ['About 300 ml cold water in a shaker, then the whey {whey}.', 'Shake for 20 seconds until there are no lumps. Drink it.'],
+    look: 'plastic shaker bottle of a pale creamy protein shake on a kitchen counter, a scoop of whey powder beside it'},
 
   // ---------- week 1 ----------
   berrybowl: {name: 'Peanut butter and berry quark bowl', kind: 'breakfast', minutes: 3, makes: 1, cuisine: 'European',
@@ -842,4 +842,4 @@ const PLAN_WEEKS = 8;
 const BREAK_EXTRAS = [{f: 'toast', g: 56, note: '2 slices'}, {f: 'pbutter', g: 20}, {f: 'banana', g: 120, note: '1 banana'}, {f: 'oats', g: 50, note: 'extra in breakfast'}];
 
 // Pictures he has made in the Gemini app and that are saved in pics/<id>.jpg.
-const PICS = ['applecrumble', 'appleoats', 'appleporridge', 'beefnoodles', 'berrybowl', 'bolognese', 'burritobowl', 'chickencurry', 'chickenpastasalad', 'chili', 'cocoaquark', 'eggstoast', 'fishchips', 'friedrice', 'frikassee', 'goulash', 'greekpasta', 'herbdip', 'jaegerpfanne', 'kartoffelsalat', 'linseneintopf', 'medchicken', 'nightquark', 'nudelsalat', 'peanutrice', 'pollock', 'quarkbrot', 'salmonnoodles', 'salmonpasta', 'sesamenoodles', 'sweetsour', 'teriyaki', 'tunapotato', 'turkeywedges'];
+const PICS = ['applecrumble', 'appleoats', 'appleporridge', 'beefnoodles', 'berrybowl', 'bolognese', 'burritobowl', 'caesar', 'chickencurry', 'chickenpastasalad', 'chili', 'cocoapudding', 'cocoaquark', 'eggstoast', 'fishchips', 'friedrice', 'frikassee', 'goulash', 'greekpasta', 'herbdip', 'jaegerpfanne', 'kartoffelsalat', 'linseneintopf', 'medchicken', 'nudelsalat', 'pancakes', 'peanutrice', 'pollock', 'pollockpasta', 'porknoodles', 'quarkbrot', 'salmonnoodles', 'salmonpasta', 'schnitzel', 'sesamenoodles', 'sweetsour', 'teriyaki', 'tunabean', 'tunapotato', 'turkeywedges'];
